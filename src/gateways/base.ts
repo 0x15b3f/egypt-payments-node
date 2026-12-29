@@ -22,6 +22,8 @@ import type {
   PaymentResult,
   RefundRequest,
   RefundResult,
+  VoidRequest,
+  VoidResult,
   WebhookEvent,
 } from "../types.js";
 
@@ -139,13 +141,8 @@ export abstract class Gateway {
     throw UnsupportedOperationError.forGateway(this.name, "payment lookups");
   }
 
-  /**
-   * Cancel an authorized transaction before capture, where the gateway allows it.
-   *
-   * Advertised in `capabilities()` for Paymob and Kashier but not implemented in
-   * any port yet: it throws, exactly like the PHP and Python packages.
-   */
-  async void(_payload?: Record<string, unknown>): Promise<void> {
+  /** Cancel an authorized transaction before it is captured. */
+  async void(_request: VoidRequest): Promise<VoidResult> {
     throw UnsupportedOperationError.forGateway(this.name, "voids");
   }
 

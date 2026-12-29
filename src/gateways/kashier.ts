@@ -18,6 +18,8 @@ import {
   PaymentResult,
   RefundRequest,
   RefundResult,
+  VoidRequest,
+  VoidResult,
   WebhookEvent,
 } from "../types.js";
 import { Gateway, asText, asTextOrNull, dig, filtered, isRecord } from "./base.js";
@@ -125,6 +127,31 @@ export class KashierGateway extends Gateway {
       refundId: asTextOrNull(data.transactionId),
       amountMinor: request.amountMinor,
       message: asText(data.status, "Refund submitted"),
+      raw: data,
+    });
+  }
+
+  // Same order endpoint as the refund above; only apiOperation differs.
+  override async void(request: VoidRequest): Promise<VoidResult> {
+    const orderId = request.orderReference ?? request.transactionId;
+
+    const response = this.ensureSuccessful(
+      await this.request("PUT", `${this.fepUrl()}/v3/orders/${pyQuote(String(orderId))}`, {
+        headers: this.authHeaders(),
+        jsonBody: { apiOperation: "VOID" },
+      }),
+      "Kashier void",
+    );
+
+    const data = response.jsonObject();
+    const status = asText(dig(data, "status", dig(data, "response.status", ""))).toUpperCase();
+    const failed = ["FAILURE", "FAILED", "DECLINED", "REJECTED"].includes(status);
+
+    return new VoidResult({
+      gateway: this.name,
+      status: failed ? PaymentStatus.FAILED : PaymentStatus.CANCELED,
+      transactionId: request.transactionId,
+      message: status || "Order voided",
       raw: data,
     });
   }

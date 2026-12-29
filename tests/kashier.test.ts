@@ -10,6 +10,7 @@ import {
   PaymentRequest,
   PaymentStatus,
   RefundRequest,
+  VoidRequest,
 } from "../src/index.js";
 import { RecordingTransport, bodyJson, makeClient } from "./helpers.js";
 
@@ -183,6 +184,23 @@ test("refunds through the order endpoint", async () => {
   const body = bodyJson(request);
   assert.equal(body.apiOperation, "REFUND");
   assert.deepEqual(body.transaction, { amount: 25 });
+});
+
+test("voids through the order endpoint", async () => {
+  const transport = new RecordingTransport({ "test-fep.kashier.io": { status: "SUCCESS" } });
+  const result = await makeClient(transport)
+    .gateway("kashier")
+    .void(new VoidRequest({ transactionId: "TX-9", orderReference: "ORD-9" }));
+
+  assert.equal(result.status, PaymentStatus.CANCELED);
+  assert.equal(result.isSuccessful(), true);
+  assert.equal(result.message, "SUCCESS");
+
+  const request = transport.only();
+  assert.equal(request.method, "PUT");
+  assert.equal(request.url, "https://test-fep.kashier.io/v3/orders/ORD-9");
+  assert.deepEqual(bodyJson(request), { apiOperation: "VOID" });
+  assert.equal(request.headers?.Authorization, "kashier_secret_key");
 });
 
 test("fetches a session and maps paid", async () => {

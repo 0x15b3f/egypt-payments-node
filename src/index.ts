@@ -47,6 +47,8 @@ export {
   PaymentResult,
   RefundRequest,
   RefundResult,
+  VoidRequest,
+  VoidResult,
   WebhookEvent,
 } from "./types.js";
 export type {
@@ -56,6 +58,7 @@ export type {
   PaymentRequestOptions,
   PaymentResultInit,
   RefundResultInit,
+  VoidResultInit,
   WebhookEventInit,
 } from "./types.js";
 

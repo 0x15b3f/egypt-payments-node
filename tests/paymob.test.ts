@@ -12,6 +12,7 @@ import {
   PaymentRequest,
   PaymentStatus,
   RefundRequest,
+  VoidRequest,
 } from "../src/index.js";
 import { RecordingTransport, bodyJson, makeClient } from "./helpers.js";
 
@@ -160,6 +161,23 @@ test("refunds a transaction", async () => {
   assert.equal(request.url, "https://accept.paymob.com/api/acceptance/void_refund/refund");
   assert.equal(bodyJson(request).amount_cents, "5000");
   assert.equal(bodyJson(request).transaction_id, "777");
+});
+
+test("voids a transaction", async () => {
+  const transport = new RecordingTransport({
+    "accept.paymob.com": { id: 901, is_voided: true, success: true },
+  });
+  const result = await makeClient(transport).gateway("paymob").void(new VoidRequest({ transactionId: "777" }));
+
+  assert.equal(result.status, PaymentStatus.CANCELED);
+  assert.equal(result.isSuccessful(), true);
+  assert.equal(result.transactionId, "777");
+
+  const request = transport.only();
+  assert.equal(request.method, "POST");
+  assert.equal(request.url, "https://accept.paymob.com/api/acceptance/void_refund/void");
+  assert.equal(request.headers?.Authorization, "Token sk_test_paymob");
+  assert.deepEqual(bodyJson(request), { transaction_id: "777" });
 });
 
 test("maps a declined transaction", async () => {

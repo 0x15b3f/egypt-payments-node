@@ -13,6 +13,7 @@ import {
   PaymentError,
   PaymentMethod,
   PaymentRequest,
+  VoidRequest,
   PaymentStatus,
   PaymobGateway,
   RefundRequest,
@@ -64,14 +65,18 @@ test("capabilities report honestly", () => {
   assert.ok((table.stripe?.methods as string[]).includes("card"));
 });
 
-test("void is advertised for Paymob and Kashier but still throws", async () => {
+test("void is advertised only where it works", async () => {
   const client = makeClient();
 
   assert.equal(client.gateway("paymob").capabilities().void, true);
   assert.equal(client.gateway("kashier").capabilities().void, true);
+  assert.equal(client.gateway("fawry").capabilities().void, false);
+  assert.equal(client.gateway("stripe").capabilities().void, false);
 
-  await assert.rejects(() => client.gateway("paymob").void(), UnsupportedOperationError);
-  await assert.rejects(() => client.gateway("kashier").void(), UnsupportedOperationError);
+  await assert.rejects(
+    () => client.gateway("fawry").void(new VoidRequest({ transactionId: "t_1" })),
+    UnsupportedOperationError,
+  );
 });
 
 test("reads configuration from the environment", () => {

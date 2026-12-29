@@ -18,6 +18,8 @@ import {
   PaymentResult,
   RefundRequest,
   RefundResult,
+  VoidRequest,
+  VoidResult,
   WebhookEvent,
 } from "../types.js";
 import {
@@ -173,6 +175,31 @@ export class PaymobGateway extends Gateway {
           ? request.amountMinor
           : Number(data.amount_cents),
       message: nested.message ? String(nested.message) : "Refund submitted",
+      raw: data,
+    });
+  }
+
+  // Voids sit next to refunds on the same endpoint family: same token, same
+  // transaction id, no amount (a void cancels the whole authorization).
+  override async void(request: VoidRequest): Promise<VoidResult> {
+    const response = this.ensureSuccessful(
+      await this.request("POST", `${this.baseUrl()}/api/acceptance/void_refund/void`, {
+        headers: { Authorization: `Token ${this.requireConfig("secret_key")}` },
+        jsonBody: { transaction_id: request.transactionId },
+      }),
+      "Paymob void",
+    );
+
+    const data = response.jsonObject();
+    const nested = asRecord(data.data);
+    const voided = toBool(data.is_voided ?? false);
+    const declined = !voided && "success" in data && !toBool(data.success ?? false);
+
+    return new VoidResult({
+      gateway: this.name,
+      status: declined ? PaymentStatus.FAILED : PaymentStatus.CANCELED,
+      transactionId: request.transactionId,
+      message: nested.message ? String(nested.message) : "Transaction voided",
       raw: data,
     });
   }

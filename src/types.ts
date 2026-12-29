@@ -343,6 +343,66 @@ export class RefundResult {
   }
 }
 
+/** Cancel a transaction before it is captured. */
+export class VoidRequest {
+  transactionId: string;
+  orderReference: string | null;
+
+  constructor(init: { transactionId: string; orderReference?: string | null }) {
+    this.transactionId = init.transactionId;
+    this.orderReference = init.orderReference ?? null;
+  }
+
+  static for(transactionId: string, orderReference?: string | null): VoidRequest {
+    return new VoidRequest({ transactionId, orderReference });
+  }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      transaction_id: this.transactionId,
+      order_reference: this.orderReference,
+    };
+  }
+}
+
+/** Fields accepted by {@link VoidResult}. */
+export interface VoidResultInit {
+  gateway: string;
+  status: PaymentStatus | string;
+  transactionId?: string | null;
+  message?: string | null;
+  raw?: Record<string, unknown>;
+}
+
+export class VoidResult {
+  gateway: string;
+  status: PaymentStatus;
+  transactionId: string | null;
+  message: string | null;
+  raw: Record<string, unknown>;
+
+  constructor(init: VoidResultInit) {
+    this.gateway = init.gateway;
+    this.status = PaymentStatus.parse(init.status);
+    this.transactionId = init.transactionId ?? null;
+    this.message = init.message ?? null;
+    this.raw = { ...(init.raw ?? {}) };
+  }
+
+  isSuccessful(): boolean {
+    return this.status === PaymentStatus.CANCELED || this.status === PaymentStatus.PENDING;
+  }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      gateway: this.gateway,
+      status: this.status.value,
+      transaction_id: this.transactionId,
+      message: this.message,
+    };
+  }
+}
+
 /** Fields accepted by {@link WebhookEvent}. */
 export interface WebhookEventInit {
   gateway: string;
