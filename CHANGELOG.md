@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - unreleased
+## 1.0.0 - 29 Dec 2026
 
 First release. The Node/TypeScript port of `0x15b3f/laravel-egypt-payments`, with
 the same drivers, the same operations and the same wire format.
