@@ -1,0 +1,81 @@
+{
+  "name": "egypt-payments",
+  "version": "1.0.0",
+  "description": "One API for Egyptian payment gateways: Paymob, Kashier (cards, wallets, InstaPay), Fawry, Geidea, and Stripe for non-Egyptian entities.",
+  "keywords": [
+    "payments",
+    "egypt",
+    "paymob",
+    "kashier",
+    "fawry",
+    "geidea",
+    "instapay",
+    "vodafone cash",
+    "meeza",
+    "egp",
+    "stripe",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Ismail Mohamed",
+    "email": "codesterismail@gmail.com"
+  },
+  "homepage": "https://github.com/0x15b3f/egypt-payments",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0x15b3f/egypt-payments.git",
+    "directory": "node"
+  },
+  "bugs": {
+    "url": "https://github.com/0x15b3f/egypt-payments/issues"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "egypt-payments": "./dist/esm/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.ar.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "clean": "rm -rf dist build",
+    "build": "node scripts/build.mjs",
+    "build:esm": "tsc -p tsconfig.esm.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run clean && npm run build && npm run build:test && node --test build/test/tests/*.test.js",
+    "test:only": "npm run build:test && node --test build/test/tests/*.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {}
+}
