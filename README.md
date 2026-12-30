@@ -11,7 +11,7 @@ One Node API for Egyptian payment gateways. Write the checkout once, switch the 
 
 Requires Node 18+. Zero dependencies: the transport is the `fetch` that ships with Node and the signatures use `node:crypto`. Ships as ESM and CommonJS with full TypeScript types.
 
-This is the Node/TypeScript port of [`0x15b3f/laravel-egypt-payments`](https://github.com/0x15b3f/laravel-egypt-payments). Same drivers, same five operations, same capability report, same environment variable names, same signature schemes, amounts in piasters inside and pounds at the boundary.
+This is the Node/TypeScript port of [`0x15b3f/laravel-egypt-payments`](https://github.com/0x15b3f/laravel-egypt-payments). Same drivers, same operations, same capability report, same environment variable names, same signature schemes, amounts in piasters inside and pounds at the boundary. The shared contract every port implements is in [`spec/API.md`](spec/API.md).
 
 ---
 
@@ -21,7 +21,7 @@ This is the Node/TypeScript port of [`0x15b3f/laravel-egypt-payments`](https://g
 npm install egypt-payments
 ```
 
-## The five operations
+## The operations
 
 Every driver implements the same contract. A driver that cannot do something rejects with `UnsupportedOperationError` instead of pretending it worked, and `capabilities()` says so up front.
 
@@ -30,6 +30,7 @@ Every driver implements the same contract. A driver that cannot do something rej
 | `createPayment()` | Hosted checkout. Resolves to a `PaymentResult` with a `redirectUrl` (or, for Geidea, a session id for its embedded checkout). |
 | `createPaymentRequest()` | A payment request/link you send to the customer: an intention link, a Kashier session URL, a Fawry reference number. |
 | `refund()` | Full or partial refund against a paid transaction. |
+| `void()` | Cancel an authorized transaction before it is captured. Paymob and Kashier only; the others reject with `UnsupportedOperationError`. |
 | `fetch()` | Ask the gateway for the current state of a payment. |
 | `parseWebhook()` | Verify the signature and turn the gateway payload into a `WebhookEvent`. Synchronous: it is pure computation. |
 
@@ -81,6 +82,23 @@ const payment = await client.gateway("paymob").fetch(transactionId);
 console.log(payment.status.value);  // "paid" | "failed" | "pending" | "refunded" | ...
 ```
 
+Void an authorization that has not been captured yet:
+
+```ts
+import { VoidRequest } from "egypt-payments";
+
+const voided = await client.gateway("paymob").void(VoidRequest.for(transactionId));
+console.log(voided.status.value);   // "canceled"
+```
+
+Kashier addresses the order rather than the transaction, so pass the order reference when you have it:
+
+```ts
+await client.gateway("kashier").void(new VoidRequest({ transactionId, orderReference: "ORD-1001" }));
+```
+
+A void is not a refund: it cancels money that was authorized but never taken. Once the payment is captured, refund it instead. Check `capabilities().void` before offering it in a UI: it is `false` for Fawry, Geidea, Stripe and the fake driver.
+
 ## Types
 
 Properties are camelCase, the way Node code expects, and `toJSON()` emits the same snake_case keys as the PHP and Python packages, so a stored row or a log line means the same thing in every port.
@@ -96,7 +114,7 @@ payment.toJSON();               // { amount_minor: 25050, order_reference: "ORD-
 JSON.stringify(payment);        // same snake_case keys, because toJSON() runs
 ```
 
-The exported types: `Customer`, `PaymentRequest`, `PaymentResult`, `RefundRequest`, `RefundResult`, `WebhookEvent`, `Capabilities`, `PaymentStatus`, `PaymentMethod`, plus the init interfaces (`PaymentRequestInit`, `CustomerInit`, …) for building them from plain objects.
+The exported types: `Customer`, `PaymentRequest`, `PaymentResult`, `RefundRequest`, `RefundResult`, `VoidRequest`, `VoidResult`, `WebhookEvent`, `Capabilities`, `PaymentStatus`, `PaymentMethod`, plus the init interfaces (`PaymentRequestInit`, `CustomerInit`, …) for building them from plain objects.
 
 `PaymentStatus` and `PaymentMethod` are classes with a `value` (`"paid"`, `"card"`), not TypeScript enums, so `PaymentStatus.PAID` is a real value with `isSuccessful()` and `isFinal()` on it, and `status.value` is the string that goes to a database.
 
@@ -153,7 +171,7 @@ app.use(express.json({ verify: (req, _res, buffer) => { req.rawBody = buffer; } 
 
 app.post(
   "/egypt-payments/webhook/:gateway",
-  expressWebhookHandler(client, undefined, { onSuccess: (event) => markPaid(event.orderReference) }),
+  expressWebhookHandler(client, { onSuccess: (event) => markPaid(event.orderReference) }),
 );
 ```
 

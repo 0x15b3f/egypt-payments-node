@@ -1,0 +1,35 @@
+egypt-payments 1.0.0  |  Node/TypeScript port of 0x15b3f/laravel-egypt-payments
+verified 30 Dec 2026 11:55 UTC  on Node 22.24.0, npm 10.9.9
+
+$ npm run typecheck            (tsc, strict)
+   no output: no type errors
+
+$ npm test                     (clean build: ESM + CJS + types, then the suite)
+   tests 120
+   pass  120
+   fail  0
+
+$ npm pack --dry-run
+   egypt-payments-1.0.0.tgz  -  133 files, 84.4 kB packed
+
+$ npm install <tarball>  (fresh project, package source not on the path)
+   import ok (ESM): 1.0.0  fake payment fake_ORD-1001 pending 25050 piasters
+   require ok (CJS): pending 100
+   signed webhook ok: 200 {"status":"ok"}
+   tsc --noEmit, CommonJS project (module nodenext): ok
+   tsc --noEmit, ESM project (.mts): ok
+   paymob documented HMAC string: match
+   kashier documented order hash: match
+
+$ parity with the Python reference (same inputs, same fake transport)
+   20 scenarios compared: 10 request/result flows, 6 webhook events,
+   4 signature vectors (Paymob HMAC string, Kashier order hash,
+   Fawry callback, Kashier sorted-key signature)
+   differences: 0   (only the call-time timestamp/expireAt and Geidea's
+   timestamp-dependent signature were masked)
+
+source: 18 modules
+tests:  12 files, 2013 lines
+
+Repository: https://github.com/0x15b3f/egypt-payments-node  (public, tag v1.0.0)
+npm: not published yet - waiting on an npm account and token.

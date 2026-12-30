@@ -144,6 +144,29 @@ test("the Express adapter answers 401 for a bad signature", async () => {
   assert.equal(answers[0]!.status, 401);
 });
 
+test("the Express adapter takes the handlers as the second argument", async () => {
+  const seen: WebhookEvent[] = [];
+  const handler = expressWebhookHandler(makeClient(), {
+    onSuccess: (event) => void seen.push(event),
+  });
+  const answers: Array<{ status: number; body: unknown }> = [];
+  const signature = Signatures.hmacSha256Hex(RAW, "fake-secret");
+
+  await handler(
+    {
+      body: PAYLOAD,
+      headers: { "x-fake-signature": signature },
+      query: {},
+      rawBody: RAW,
+      url: "/egypt-payments/webhook/fake",
+    },
+    makeReply(answers),
+  );
+
+  assert.equal(answers[0]!.status, 200);
+  assert.equal(seen.length, 1);
+});
+
 test("the Express adapter reads the gateway from the route when not given one", async () => {
   const handler = expressWebhookHandler(makeClient());
   const answers: Array<{ status: number; body: unknown }> = [];

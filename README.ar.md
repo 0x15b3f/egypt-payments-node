@@ -11,7 +11,7 @@
 
 يحتاج Node 18 فأحدث، ومن غير أي مكتبة خارجية: الاتصال بالبوابات شغّال بـ`fetch` اللي جوه Node، والتوقيعات بـ`node:crypto`. بيتنزل ESM وCommonJS ومعاه تعريفات TypeScript كاملة.
 
-دي النسخة Node/TypeScript من [`0x15b3f/laravel-egypt-payments`](https://github.com/0x15b3f/laravel-egypt-payments): نفس الست درايفرز، نفس العمليات الخمسة، نفس تقرير الـcapabilities، نفس أسماء متغيرات البيئة، نفس طرق التوقيع، والفلوس بالقرش جوه وبالجنيه عند الحدود.
+دي النسخة Node/TypeScript من [`0x15b3f/laravel-egypt-payments`](https://github.com/0x15b3f/laravel-egypt-payments): نفس الست درايفرز، نفس العمليات الستة، نفس تقرير الـcapabilities، نفس أسماء متغيرات البيئة، نفس طرق التوقيع، والفلوس بالقرش جوه وبالجنيه عند الحدود.
 
 ---
 
@@ -21,13 +21,14 @@
 npm install egypt-payments
 ```
 
-## العمليات الخمسة
+## العمليات
 
 | العملية | وظيفتها |
 | --- | --- |
 | `createPayment()` | صفحة دفع مستضافة. ترجّع `PaymentResult` فيه `redirectUrl` (أو في جيديا: رقم جلسة للصفحة المدمجة). |
 | `createPaymentRequest()` | طلب دفع/لينك تبعته للعميل: لينك intention، جلسة كاشير، رقم فوري المرجعي. |
 | `refund()` | استرداد كامل أو جزئي لعملية مدفوعة. |
+| `void()` | إلغاء عملية متحجزة قبل ما تتخصم فعليًا. باي موب وكاشير بس، والباقي بيرمي `UnsupportedOperationError`. |
 | `fetch()` | سؤال البوابة عن حالة عملية دفع. |
 | `parseWebhook()` | التحقق من التوقيع وتحويل بيانات البوابة إلى `WebhookEvent`. متزامنة لأنها حسابات بس. |
 
@@ -67,6 +68,23 @@ const refund = await client.gateway("paymob").refund(RefundRequest.partial(trans
 const payment = await client.gateway("paymob").fetch(transactionId);
 console.log(payment.status.value);
 ```
+
+إلغاء عملية متحجزة ولسه ما اتخصمتش:
+
+```ts
+import { VoidRequest } from "egypt-payments";
+
+const voided = await client.gateway("paymob").void(VoidRequest.for(transactionId));
+console.log(voided.status.value);   // "canceled"
+```
+
+كاشير بتتعامل مع الأوردر مش العملية، فابعت رقم الأوردر لو معاك:
+
+```ts
+await client.gateway("kashier").void(new VoidRequest({ transactionId, orderReference: "ORD-1001" }));
+```
+
+الـvoid مش استرداد: هو بيلغي فلوس متحجزة ولسه ما اتسحبتش. لو العملية اتخصمت، اعمل `refund()` بدل منها. وراجع `capabilities().void` قبل ما تعرضها في الواجهة: بترجع `false` لفوري وجيديا وStripe والدرايفر الوهمي.
 
 ## الأنواع (Types)
 
@@ -212,7 +230,7 @@ EGYPT_PAYMENTS_GATEWAY=fake
 
 - **فوري** مكتوب من الـSDK الرسمي وعمره ما اشتغل على حساب حقيقي.
 - **جيديا** مفيهاش استرداد ولا استعلام حالة، والـcallbacks مش بتتحقق.
-- **Void** مكتوب في `capabilities()` لباي موب وكاشير ومتنفذش في أي نسخة: استدعاء `void()` بيرمي `UnsupportedOperationError`. ده مطابق لنسخة PHP اللي العلم فيها والدالة مختلفين.
+- **Void** شغال في باي موب (`POST /api/acceptance/void_refund/void`) وكاشير (`PUT /v3/orders/{orderId}` بـ`apiOperation: VOID`) ومعلن للاتنين. كاشير بتسمح بالإلغاء في نفس اليوم بس؛ بعد كده استخدم الاسترداد.
 - **أمان** مش متنفذة في أي نسخة من العيلة دي.
 - **Stripe** للكيانات خارج مصر بس.
 

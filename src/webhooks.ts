@@ -102,7 +102,7 @@ export interface WebhookReplyLike {
 }
 
 /**
- * An Express handler: `app.post("/egypt-payments/webhook/:gateway", expressWebhookHandler(client))`.
+ * An Express handler: `app.post("/egypt-payments/webhook/:gateway", expressWebhookHandler(client, { onSuccess }))`.
  *
  * The signature schemes need the bytes the gateway sent, so parse the body with
  * the raw copy kept, for example:
@@ -114,9 +114,27 @@ export interface WebhookReplyLike {
  */
 export function expressWebhookHandler(
   client: EgyptPayments,
-  gateway?: string | ((request: WebhookRequestLike) => string),
-  handlers: WebhookHandlers = {},
+  handlers?: WebhookHandlers,
+): (request: WebhookRequestLike, reply: WebhookReplyLike) => Promise<void>;
+export function expressWebhookHandler(
+  client: EgyptPayments,
+  gateway: string | ((request: WebhookRequestLike) => string),
+  handlers?: WebhookHandlers,
+): (request: WebhookRequestLike, reply: WebhookReplyLike) => Promise<void>;
+export function expressWebhookHandler(
+  client: EgyptPayments,
+  gatewayOrHandlers?: string | ((request: WebhookRequestLike) => string) | WebhookHandlers,
+  maybeHandlers: WebhookHandlers = {},
 ): (request: WebhookRequestLike, reply: WebhookReplyLike) => Promise<void> {
+  let gateway: string | ((request: WebhookRequestLike) => string) | undefined;
+  let handlers: WebhookHandlers = maybeHandlers;
+
+  if (typeof gatewayOrHandlers === "string" || typeof gatewayOrHandlers === "function") {
+    gateway = gatewayOrHandlers;
+  } else if (gatewayOrHandlers !== undefined && gatewayOrHandlers !== null) {
+    handlers = gatewayOrHandlers;
+  }
+
   return async (request, reply) => {
     const name = resolveGateway(gateway, request);
     const payload = isRecord(request.body) ? request.body : {};
